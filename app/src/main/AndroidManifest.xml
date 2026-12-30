@@ -39,6 +39,7 @@
 
     <application
         android:name=".app.TermuxApplication"
+        tools:replace="android:name"
         android:allowBackup="false"
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"
@@ -229,6 +230,11 @@
         <meta-data
             android:name="com.sec.android.support.multiwindow"
             android:value="true" />
+
+        <!-- Embedded X11: no second launcher icon -->
+        <activity android:name="com.termux.x11.MainActivity" tools:node="merge">
+            <intent-filter tools:node="removeAll" />
+        </activity>
 
     </application>
 

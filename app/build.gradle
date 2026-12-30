@@ -38,6 +38,12 @@ android {
 
         implementation project(":terminal-view")
         implementation project(":termux-shared")
+
+        // Embedded X11 (built from termux-x11 by build.sh) and its dependencies
+        implementation files("libs/lorie.aar")
+        implementation "androidx.appcompat:appcompat:1.7.1"
+        implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4"
+        implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.0"
     }
 
     defaultConfig {
@@ -124,7 +130,7 @@ android {
 
     packagingOptions {
         jniLibs {
-            useLegacyPackaging true
+            useLegacyPackaging false
         }
     }
 

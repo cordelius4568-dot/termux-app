@@ -582,6 +582,13 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
             return null;
         }
 
+        // Normal sessions start Alpine; failsafe sessions stay on the Android shell.
+        if (executionCommand.executable == null && !executionCommand.isFailsafe && Alpine.launcher(this).exists()) {
+            executionCommand.executable = "/system/bin/sh";
+            executionCommand.arguments = new String[]{Alpine.launcher(this).getPath()};
+            executionCommand.workingDirectory = getFilesDir().getPath();
+        }
+
         executionCommand.setShellCommandShellEnvironment = true;
         executionCommand.terminalTranscriptRows = mProperties.getTerminalTranscriptRows();
 

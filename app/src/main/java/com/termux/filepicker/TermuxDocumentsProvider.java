@@ -35,7 +35,7 @@ public class TermuxDocumentsProvider extends DocumentsProvider {
 
     private static final String ALL_MIME_TYPES = "*/*";
 
-    private static final File BASE_DIR = TermuxConstants.TERMUX_HOME_DIR;
+    private static final File BASE_DIR = TermuxConstants.TERMUX_FILES_DIR;
 
 
     // The default columns to return information about a root if no specific
@@ -90,7 +90,8 @@ public class TermuxDocumentsProvider extends DocumentsProvider {
     public Cursor queryChildDocuments(String parentDocumentId, String[] projection, String sortOrder) throws FileNotFoundException {
         final MatrixCursor result = new MatrixCursor(projection != null ? projection : DEFAULT_DOCUMENT_PROJECTION);
         final File parent = getFileForDocId(parentDocumentId);
-        for (File file : parent.listFiles()) {
+        final File[] files = parent.listFiles();
+        if (files != null) for (File file : files) {
             includeFile(result, null, file);
         }
         return result;
@@ -147,6 +148,19 @@ public class TermuxDocumentsProvider extends DocumentsProvider {
     }
 
     @Override
+    public String renameDocument(String documentId, String displayName) throws FileNotFoundException {
+        final File file = new File(documentId);
+        if (displayName.isEmpty() || displayName.contains("/") || displayName.equals(".") || displayName.equals(".."))
+            throw new FileNotFoundException("Invalid name: " + displayName);
+        final File target = new File(file.getParentFile(), displayName);
+        if (target.equals(file)) return null;
+        if (target.exists() || !file.renameTo(target))
+            throw new FileNotFoundException("Failed to rename " + documentId + " to " + displayName);
+        revokeDocumentPermission(documentId);
+        return getDocIdForFile(target);
+    }
+
+    @Override
     public String getDocumentType(String documentId) throws FileNotFoundException {
         File file = getFileForDocId(documentId);
         return getMimeType(file);
@@ -171,13 +185,14 @@ public class TermuxDocumentsProvider extends DocumentsProvider {
             // through the whole SD card).
             boolean isInsideHome;
             try {
-                isInsideHome = file.getCanonicalPath().startsWith(TermuxConstants.TERMUX_HOME_DIR_PATH);
+                isInsideHome = file.getCanonicalPath().startsWith(BASE_DIR.getCanonicalPath());
             } catch (IOException e) {
                 isInsideHome = true;
             }
             if (isInsideHome) {
                 if (file.isDirectory()) {
-                    Collections.addAll(pending, file.listFiles());
+                    File[] children = file.listFiles();
+                    if (children != null) Collections.addAll(pending, children);
                 } else {
                     if (file.getName().toLowerCase().contains(query)) {
                         includeFile(result, null, file);
@@ -249,7 +264,7 @@ public class TermuxDocumentsProvider extends DocumentsProvider {
         } else if (file.canWrite()) {
             flags |= Document.FLAG_SUPPORTS_WRITE;
         }
-        if (file.getParentFile().canWrite()) flags |= Document.FLAG_SUPPORTS_DELETE;
+        if (file.getParentFile().canWrite()) flags |= Document.FLAG_SUPPORTS_DELETE | Document.FLAG_SUPPORTS_RENAME;
 
         final String displayName = file.getName();
         final String mimeType = getMimeType(file);
