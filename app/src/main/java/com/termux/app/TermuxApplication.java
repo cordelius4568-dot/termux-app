@@ -26,10 +26,15 @@ public class TermuxApplication extends com.termux.x11.LorieApp {
         Context context = getApplicationContext();
         Alpine.watch(context);
 
-        // Embedded X11 defaults: back returns to the terminal, swipe up opens the keyboard.
-        android.content.SharedPreferences x11 = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        if (!x11.contains("backButtonAction"))
-            x11.edit().putString("backButtonAction", "exit").putString("swipeUpAction", "toggle soft keyboard").apply();
+        // Embedded X11 has no settings screen or extra keys bar, so its options are fixed here.
+        android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
+            .putBoolean("showAdditionalKbd", false)
+            .putString("backButtonAction", "exit")
+            .putString("swipeUpAction", "toggle soft keyboard")
+            .putString("swipeDownAction", "no action")
+            .putString("notificationTapAction", "no action")
+            .putString("notificationButton0Action", "no action")
+            .apply();
 
         // Set crash handler for the app
         TermuxCrashUtils.setDefaultCrashHandler(this);

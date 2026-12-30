@@ -31,3 +31,14 @@ sub('LorieView.java', 'public void sendTextEvent(byte[] text) { sendTextEvent(mN
     }''')
 # The X11 screen shares the terminal's task now: closing it must not close the terminal.
 sub('LorieApp.java', 'activity.finishAffinity();', 'activity.finish();')
+
+# Waiting screen: only the text "loading....", no logo or buttons.
+X = sys.argv[1] + '/lorie/src/main/res/layout/main_activity.xml'
+s = open(X).read()
+for view in ('x11_image', 'preferences_button', 'displays_button', 'help_button', 'exit_button'):
+    old = 'android:id="@+id/%s"' % view
+    assert s.count(old) == 1, 'x11-patch: ' + view
+    s = s.replace(old, old + '\n                    android:visibility="gone"')
+old = 'android:text="@string/not_connected"'
+assert s.count(old) == 1, 'x11-patch: not_connected'
+open(X, 'w').write(s.replace(old, 'android:text="loading...."'))
