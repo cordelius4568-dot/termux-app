@@ -32,7 +32,7 @@ public final class Alpine {
                 try { copyAsset(a, "libandroid-shmem.so"); }
                 catch (IOException e) { Toast.makeText(a, e.toString(), Toast.LENGTH_LONG).show(); return; }
             }
-            watch(a); done.run(); return;
+            writeMotd(a); watch(a); done.run(); return;
         }
         if (installing) return;
         installing = true;
@@ -76,6 +76,7 @@ public final class Alpine {
             + "exec \"$@\"\n");
         cmd.setExecutable(true, false);
         String b = bin.getPath(), r = root.getPath();
+        writeMotd(c);
         // Written last: its existence marks a finished installation.
         write(launcher(c), "#!/system/bin/sh\n"
             + "unset LD_PRELOAD\n"
@@ -86,6 +87,31 @@ public final class Alpine {
             + " -b /dev -b /proc -b /sys -b /dev/urandom:/dev/random -b /proc/self/fd:/dev/fd -b '" + r + "/tmp:/dev/shm' $S -w /root"
             + " /usr/bin/env -i HOME=/root TERM=xterm-256color LANG=C.UTF-8 DISPLAY=:0"
             + " PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/sh -l\n");
+    }
+
+    private static void writeMotd(Context c) {
+        File motd = new File(rootfs(c), "etc/profile.d/motd.sh");
+        if (motd.exists()) {
+            try (BufferedReader r = new BufferedReader(new FileReader(motd))) {
+                boolean previous = false;
+                for (String line; (line = r.readLine()) != null; )
+                    previous |= line.contains("First Setup:${RESET} apk add ");
+                if (!previous) return;
+            } catch (IOException e) { return; }
+        }
+        motd.getParentFile().mkdirs();
+        try { write(motd, "BLUE='\\033[1;34m'\n"
+        + "RESET='\\033[0m'\n"
+        + "\n"
+        + "printf \"${BLUE}Welcome to Alpine Linux!  Enjoy!${RESET}\\n\"\n"
+        + "printf \"\\n\"\n"
+        + "printf \"${BLUE}Install a package:${RESET} apk add <package>\\n\"\n"
+        + "printf \"${BLUE}More information:${RESET}  apk --help\\n\"\n"
+        + "printf \"${BLUE}Search packages:${RESET}   apk search <query>\\n\"\n"
+        + "printf \"${BLUE}Upgrade packages:${RESET}  apk upgrade\\n\"\n"
+        + "printf \"${BLUE}First Setup:${RESET} apk update && apk add xkeyboard-config font-dejavu feh\\n\"\n"
+        + "unset BLUE RESET\n"); }
+        catch (IOException e) { e.printStackTrace(); }
     }
 
     private static void copyAsset(Context c, String name) throws IOException {

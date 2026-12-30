@@ -30,6 +30,7 @@ done
 # 2) X11 library (with submodules)
 git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/termux/termux-x11 $W/x11
 sed -i 's/applicationId "com.termux.x11"/applicationId "com.termux"/' $W/x11/lorie-app/build.gradle
+python3 "$ROOT/x11-patch.py" $W/x11
 (cd $W/x11 && bash ./gradlew :lorie:assembleDebug)
 cp $W/x11/lorie/build/outputs/aar/*debug*.aar app/libs/lorie.aar
 
