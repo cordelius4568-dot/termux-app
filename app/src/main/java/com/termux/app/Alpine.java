@@ -26,7 +26,14 @@ public final class Alpine {
     public static File launcher(Context c) { return new File(bin(c), "start.sh"); }
 
     static void setupIfNeeded(Activity a, Runnable done) {
-        if (launcher(a).exists()) { watch(a); done.run(); return; }
+        if (launcher(a).exists()) {
+            // Updating from a build that lacked this library: add it, keep the rootfs as it is.
+            if (!new File(bin(a), "libandroid-shmem.so").exists()) {
+                try { copyAsset(a, "libandroid-shmem.so"); }
+                catch (IOException e) { Toast.makeText(a, e.toString(), Toast.LENGTH_LONG).show(); return; }
+            }
+            watch(a); done.run(); return;
+        }
         if (installing) return;
         installing = true;
         Toast.makeText(a, "Alpine kuruluyor...", Toast.LENGTH_LONG).show();
@@ -46,14 +53,8 @@ public final class Alpine {
     private static void install(Context c) throws Exception {
         File root = rootfs(c), bin = bin(c), tmp = new File(c.getFilesDir(), "alpine-tmp");
         root.mkdirs(); bin.mkdirs(); tmp.mkdirs();
-        for (String name : new String[]{"proot", "loader", "libtalloc.so.2", "rootfs.bin"}) {
-            File out = new File(bin, name);
-            try (InputStream in = c.getAssets().open("alpine/" + name); OutputStream os = new FileOutputStream(out)) {
-                byte[] buf = new byte[65536];
-                for (int n; (n = in.read(buf)) > 0; ) os.write(buf, 0, n);
-            }
-            out.setExecutable(true, true);
-        }
+        for (String name : new String[]{"proot", "loader", "libtalloc.so.2", "libandroid-shmem.so", "rootfs.bin"})
+            copyAsset(c, name);
         File archive = new File(bin, "rootfs.bin");
         int code = new ProcessBuilder("/system/bin/tar", "-xzf", archive.getPath(), "-C", root.getPath())
             .inheritIO().start().waitFor();
@@ -85,6 +86,16 @@ public final class Alpine {
             + " -b /dev -b /proc -b /sys -b /dev/urandom:/dev/random -b /proc/self/fd:/dev/fd -b '" + r + "/tmp:/dev/shm' $S -w /root"
             + " /usr/bin/env -i HOME=/root TERM=xterm-256color LANG=C.UTF-8 DISPLAY=:0"
             + " PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/sh -l\n");
+    }
+
+    private static void copyAsset(Context c, String name) throws IOException {
+        File out = new File(bin(c), name), part = new File(bin(c), name + ".part");
+        try (InputStream in = c.getAssets().open("alpine/" + name); OutputStream os = new FileOutputStream(part)) {
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) os.write(buf, 0, n);
+        }
+        part.setExecutable(true, true);
+        if (!part.renameTo(out)) throw new IOException("Kopyalanamadı: " + name);
     }
 
     private static void write(File f, String s) throws IOException {
