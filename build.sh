@@ -11,7 +11,10 @@ mkdir -p $ASSETS app/libs
 REPO=https://packages.termux.dev/apt/termux-main
 curl -fsSL $REPO/dists/stable/main/binary-aarch64/Packages -o $W/Packages
 for p in proot libtalloc libandroid-shmem; do
-  f=$(awk -v p=$p '$1=="Package:"{ok=($2==p)} ok && $1=="Filename:"{print $2}' $W/Packages)
+  # The index may list several versions of a package: take the newest one.
+  f=$(tr -d '\r' < $W/Packages | awk -v p=$p '$1=="Package:"{ok=($2==p)} ok && $1=="Filename:"{print $2}' | sort -V | tail -n1)
+  [ -n "$f" ] || { echo "Paket bulunamadi: $p"; exit 1; }
+  echo "Indiriliyor: $REPO/$f"
   curl -fsSL "$REPO/$f" -o $W/$p.deb
   dpkg-deb -x $W/$p.deb $W/x
 done
