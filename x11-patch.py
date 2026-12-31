@@ -42,3 +42,6 @@ for view in ('x11_image', 'preferences_button', 'displays_button', 'help_button'
 old = 'android:text="@string/not_connected"'
 assert s.count(old) == 1, 'x11-patch: not_connected'
 open(X, 'w').write(s.replace(old, 'android:text="loading...."'))
+sub('LorieApp.java', '.setContentTitle("Termux:X11")', '.setContentTitle("AlpineX11")')
+D = sys.argv[1] + '/lorie/src/main/res/values/'
+sub('strings.xml', '<!ENTITY TERMUX_X11_APP_NAME "Termux:X11">', '<!ENTITY TERMUX_X11_APP_NAME "AlpineX11">')
